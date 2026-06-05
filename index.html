@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shopax Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #0d0f14;
+    --surface: #161922;
+    --surface2: #1e2230;
+    --border: rgba(255,255,255,0.07);
+    --accent: #6c63ff;
+    --accent2: #00d4aa;
+    --accent3: #ff6b6b;
+    --accent4: #ffc542;
+    --text: #f0f2f8;
+    --muted: #7b8099;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Cairo', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  /* Header */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 20px;
+    font-weight: 900;
+    color: var(--text);
+  }
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: var(--accent);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .refresh-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-family: 'Cairo', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all .2s;
+  }
+  .refresh-btn:hover { background: var(--accent); border-color: var(--accent); }
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent2);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%,100%{opacity:1} 50%{opacity:.4}
+  }
+  .last-update {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* Main */
+  .main { padding: 24px 28px; max-width: 1400px; margin: 0 auto; }
+
+  /* Filter bar */
+  .filter-bar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .filter-label { font-size: 13px; color: var(--muted); }
+  select {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-family: 'Cairo', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    outline: none;
+    transition: border-color .2s;
+  }
+  select:hover, select:focus { border-color: var(--accent); }
+
+  /* KPI Cards */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: transform .2s, border-color .2s;
+  }
+  .kpi-card:hover { transform: translateY(-2px); border-color: rgba(255,255,255,0.15); }
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; right: 0;
+    width: 60px; height: 60px;
+    border-radius: 50%;
+    opacity: .1;
+    transform: translate(20px,-20px);
+  }
+  .kpi-card.c1::before { background: var(--accent); }
+  .kpi-card.c2::before { background: var(--accent2); }
+  .kpi-card.c3::before { background: var(--accent4); }
+  .kpi-card.c4::before { background: var(--accent3); }
+  .kpi-card.c5::before { background: #a78bfa; }
+  .kpi-icon {
+    font-size: 22px;
+    margin-bottom: 12px;
+    display: block;
+  }
+  .kpi-value {
+    font-size: 28px;
+    font-weight: 900;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+  .kpi-label {
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .kpi-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  .c1 .kpi-value { color: var(--accent); }
+  .c2 .kpi-value { color: var(--accent2); }
+  .c3 .kpi-value { color: var(--accent4); }
+  .c4 .kpi-value { color: var(--accent3); }
+  .c5 .kpi-value { color: #a78bfa; }
+
+  /* Charts Grid */
+  .charts-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+  .chart-card.full { grid-column: 1 / -1; }
+  .card-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+  }
+  canvas { display: block; }
+
+  /* Province bars */
+  .prov-list { display: flex; flex-direction: column; gap: 10px; }
+  .prov-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+  }
+  .prov-name { width: 90px; color: var(--text); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .prov-bar-bg {
+    flex: 1;
+    height: 8px;
+    background: var(--surface2);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .prov-bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width .8s cubic-bezier(.4,0,.2,1);
+  }
+  .prov-count { width: 32px; text-align: left; color: var(--muted); font-size: 12px; font-weight: 700; }
+  .prov-pct { width: 36px; text-align: left; color: var(--accent2); font-size: 11px; }
+
+  /* Products Table */
+  .prod-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .prod-table th {
+    text-align: right;
+    padding: 10px 14px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    border-bottom: 1px solid var(--border);
+  }
+  .prod-table td {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+    vertical-align: middle;
+  }
+  .prod-table tr:last-child td { border-bottom: none; }
+  .prod-table tr:hover td { background: var(--surface2); }
+  .rank-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    font-size: 12px;
+    font-weight: 900;
+  }
+  .r1 { background: #ffc54220; color: var(--accent4); border: 1px solid #ffc54240; }
+  .r2 { background: #ffffff15; color: #aaa; border: 1px solid #ffffff20; }
+  .r3 { background: #ff6b6b15; color: var(--accent3); border: 1px solid #ff6b6b30; }
+  .rx { background: var(--surface2); color: var(--muted); }
+  .mini-bar-bg {
+    height: 4px;
+    background: var(--surface2);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-top: 4px;
+  }
+  .mini-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    background: var(--accent);
+  }
+  .badge {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .badge-green { background: #00d4aa20; color: var(--accent2); border: 1px solid #00d4aa30; }
+  .badge-purple { background: #6c63ff20; color: var(--accent); border: 1px solid #6c63ff30; }
+
+  /* Loading */
+  .loading-overlay {
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 999;
+    gap: 16px;
+    transition: opacity .5s;
+  }
+  .loading-overlay.hide { opacity: 0; pointer-events: none; }
+  .spinner {
+    width: 44px; height: 44px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { font-size: 14px; color: var(--muted); }
+
+  /* Error */
+  .error-msg {
+    display: none;
+    background: #ff6b6b15;
+    border: 1px solid #ff6b6b40;
+    border-radius: var(--radius);
+    padding: 20px;
+    text-align: center;
+    color: var(--accent3);
+    margin-bottom: 20px;
+  }
+
+  @media (max-width: 700px) {
+    .main { padding: 16px; }
+    .charts-grid { grid-template-columns: 1fr; }
+    .header { padding: 12px 16px; }
+    .kpi-grid { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="loading-overlay" id="loader">
+  <div class="spinner"></div>
+  <div class="loading-text">جاري تحميل البيانات من Google Sheets...</div>
+</div>
+
+<div class="header">
+  <div class="logo">
+    <div class="logo-icon">🛍</div>
+    Shopax Dashboard
+  </div>
+  <div class="header-right">
+    <div class="status-dot" id="statusDot"></div>
+    <span class="last-update" id="lastUpdate">—</span>
+    <button class="refresh-btn" onclick="loadData()">🔄 تحديث</button>
+  </div>
+</div>
+
+<div class="main">
+  <div class="error-msg" id="errMsg">⚠️ مفيش اتصال بـ Google Sheets. تأكد إن الشيت Public.</div>
+
+  <div class="filter-bar">
+    <span class="filter-label">فلتر:</span>
+    <select id="prodFilter" onchange="render()">
+      <option value="all">كل المنتجات</option>
+    </select>
+    <select id="provFilter" onchange="render()">
+      <option value="all">كل المحافظات</option>
+    </select>
+  </div>
+
+  <div class="kpi-grid" id="kpiGrid"></div>
+
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="card-title">
+        <span class="card-title-dot" style="background:var(--accent)"></span>
+        أوردرات لكل منتج
+      </div>
+      <div style="position:relative;height:220px">
+        <canvas id="prodChart" role="img" aria-label="أوردرات لكل منتج"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="card-title">
+        <span class="card-title-dot" style="background:var(--accent2)"></span>
+        أكتر المحافظات طلبات
+      </div>
+      <div class="prov-list" id="provList"></div>
+    </div>
+    <div class="chart-card full">
+      <div class="card-title">
+        <span class="card-title-dot" style="background:var(--accent4)"></span>
+        إيرادات لكل منتج (جنيه مصري)
+      </div>
+      <div style="position:relative;height:160px">
+        <canvas id="revChart" role="img" aria-label="إيرادات لكل منتج"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <div class="card-title">
+      <span class="card-title-dot" style="background:var(--accent4)"></span>
+      تفاصيل المنتجات
+    </div>
+    <table class="prod-table">
+      <thead>
+        <tr>
+          <th style="width:40px;text-align:center">#</th>
+          <th>المنتج</th>
+          <th style="text-align:center">أوردرات</th>
+          <th style="text-align:center">إجمالي الإيراد</th>
+          <th style="text-align:center">متوسط السعر</th>
+          <th style="width:160px">النسبة من الكل</th>
+        </tr>
+      </thead>
+      <tbody id="prodTbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const SHEET_ID = '1-K8fQ30kL3vSTgNGfdpTfvL08UUHGvgSujBWY8_4F9E';
+const SHEET_GID = '1945490956';
+let allRows = [];
+let prodChartInst, revChartInst;
+
+const COLORS = ['#6c63ff','#00d4aa','#ffc542','#ff6b6b','#a78bfa','#38bdf8','#fb923c','#34d399'];
+
+const SHORT = {
+  'عرض 3×1 لإزالة الشعر': 'إزالة شعر 3×1',
+  'Samsung Galaxy Buds 3 Pro semi original Black': 'Buds 3 Pro',
+  'فرشاة وان ستيب الأصلية مستوردة': 'وان ستيب',
+  'لوح أكريليك مع ضوء قابل للمسح': 'لوح أكريليك',
+  'مساحة و بخاخة 2 في 1': 'مساحة 2في1',
+  'طقم إزالة الشعر برو': 'إزالة شعر برو',
+};
+const sn = n => SHORT[n] || (n.length > 18 ? n.slice(0,16)+'...' : n);
+
+async function loadData() {
+  document.getElementById('loader').classList.remove('hide');
+  document.getElementById('errMsg').style.display = 'none';
+  try {
+    const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&gid=${SHEET_GID}&t=${Date.now()}`;
+    const res = await fetch(url);
+    const text = await res.text();
+    const match = text.match(/google\.visualization\.Query\.setResponse\(([\s\S]*)\)/);
+    if (!match) throw new Error('bad response');
+    const json = JSON.parse(match[1]);
+    const rows = json.table.rows;
+
+    allRows = rows.slice(1).map(r => ({
+      productName: r.c[1]?.v || '',
+      price: parseFloat(r.c[2]?.v) || 0,
+      qty: parseInt(r.c[3]?.v) || 1,
+      province: r.c[5]?.v || 'غير محددة',
+    })).filter(r => r.productName);
+
+    const now = new Date();
+    document.getElementById('lastUpdate').textContent = `آخر تحديث: ${now.toLocaleTimeString('ar-EG')}`;
+    populateFilters();
+    render();
+  } catch(e) {
+    document.getElementById('errMsg').style.display = 'block';
+    document.getElementById('lastUpdate').textContent = 'فشل التحميل';
+  }
+  document.getElementById('loader').classList.add('hide');
+}
+
+function populateFilters() {
+  const pf = document.getElementById('prodFilter');
+  const pvf = document.getElementById('provFilter');
+  const prevProd = pf.value, prevProv = pvf.value;
+  while(pf.options.length > 1) pf.remove(1);
+  while(pvf.options.length > 1) pvf.remove(1);
+  [...new Set(allRows.map(r=>r.productName))].forEach(p => {
+    const o = new Option(sn(p), p);
+    pf.add(o);
+  });
+  [...new Set(allRows.map(r=>r.province))].sort().forEach(p => {
+    pvf.add(new Option(p, p));
+  });
+  if(prevProd) pf.value = prevProd;
+  if(prevProv) pvf.value = prevProv;
+}
+
+function getFiltered() {
+  const pf = document.getElementById('prodFilter').value;
+  const pvf = document.getElementById('provFilter').value;
+  return allRows.filter(r =>
+    (pf === 'all' || r.productName === pf) &&
+    (pvf === 'all' || r.province === pvf)
+  );
+}
+
+function groupBy(rows, key) {
+  const m = {};
+  rows.forEach(r => { m[r[key]] = (m[r[key]]||0)+1; });
+  return Object.entries(m).sort((a,b)=>b[1]-a[1]);
+}
+
+function groupByProduct(rows) {
+  const m = {};
+  rows.forEach(r => {
+    if(!m[r.productName]) m[r.productName] = {orders:0, revenue:0, prices:[]};
+    m[r.productName].orders++;
+    m[r.productName].revenue += r.price * (r.qty||1);
+    m[r.productName].prices.push(r.price);
+  });
+  return Object.entries(m).map(([name,d])=>({
+    name, ...d,
+    avg: Math.round(d.prices.reduce((s,v)=>s+v,0)/d.prices.length)
+  })).sort((a,b)=>b.orders-a.orders);
+}
+
+function render() {
+  const rows = getFiltered();
+  const byProd = groupByProduct(rows);
+  const byProv = groupBy(rows, 'province');
+  const total = rows.length;
+  const totalRev = rows.reduce((s,r)=>s+r.price*(r.qty||1),0);
+  const avgOrder = total ? Math.round(totalRev/total) : 0;
+  const topProd = byProd[0];
+  const topProv = byProv[0];
+
+  // KPI
+  document.getElementById('kpiGrid').innerHTML = `
+    <div class="kpi-card c1">
+      <span class="kpi-icon">🛒</span>
+      <div class="kpi-value">${total.toLocaleString('ar-EG')}</div>
+      <div class="kpi-label">إجمالي الأوردرات</div>
+    </div>
+    <div class="kpi-card c2">
+      <span class="kpi-icon">💰</span>
+      <div class="kpi-value">${totalRev.toLocaleString('ar-EG')}</div>
+      <div class="kpi-label">إجمالي الإيرادات (ج)</div>
+    </div>
+    <div class="kpi-card c3">
+      <span class="kpi-icon">📦</span>
+      <div class="kpi-value" style="font-size:18px;margin-top:4px">${topProd ? sn(topProd.name) : '—'}</div>
+      <div class="kpi-label">أكتر منتج مبيعاً</div>
+      <div class="kpi-sub">${topProd ? topProd.orders + ' أوردر' : ''}</div>
+    </div>
+    <div class="kpi-card c4">
+      <span class="kpi-icon">📍</span>
+      <div class="kpi-value" style="font-size:20px;margin-top:4px">${topProv ? topProv[0] : '—'}</div>
+      <div class="kpi-label">أكتر محافظة</div>
+      <div class="kpi-sub">${topProv ? topProv[1] + ' أوردر' : ''}</div>
+    </div>
+    <div class="kpi-card c5">
+      <span class="kpi-icon">🧾</span>
+      <div class="kpi-value">${avgOrder.toLocaleString('ar-EG')}</div>
+      <div class="kpi-label">متوسط قيمة الأوردر (ج)</div>
+    </div>
+  `;
+
+  // Product chart
+  if(prodChartInst) prodChartInst.destroy();
+  prodChartInst = new Chart(document.getElementById('prodChart'), {
+    type: 'bar',
+    data: {
+      labels: byProd.map(p=>sn(p.name)),
+      datasets: [{
+        data: byProd.map(p=>p.orders),
+        backgroundColor: byProd.map((_,i)=>COLORS[i%COLORS.length]+'cc'),
+        borderRadius: 6,
+        borderSkipped: false,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#7b8099', font: { family: 'Cairo', size: 11 } }, grid: { color: 'rgba(255,255,255,.04)' } },
+        y: { ticks: { color: '#7b8099', font: { family: 'Cairo', size: 11 } }, grid: { color: 'rgba(255,255,255,.04)' } }
+      }
+    }
+  });
+
+  // Revenue chart
+  if(revChartInst) revChartInst.destroy();
+  revChartInst = new Chart(document.getElementById('revChart'), {
+    type: 'bar',
+    data: {
+      labels: byProd.map(p=>sn(p.name)),
+      datasets: [{
+        data: byProd.map(p=>p.revenue),
+        backgroundColor: byProd.map((_,i)=>COLORS[i%COLORS.length]+'88'),
+        borderRadius: 6,
+        borderSkipped: false,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#7b8099', font: { family: 'Cairo', size: 11 } }, grid: { color: 'rgba(255,255,255,.04)' } },
+        y: { ticks: { color: '#7b8099', font: { family: 'Cairo', size: 11 }, callback: v => v.toLocaleString('ar-EG') + 'ج' }, grid: { color: 'rgba(255,255,255,.04)' } }
+      }
+    }
+  });
+
+  // Province bars
+  const maxProv = byProv[0]?.[1] || 1;
+  document.getElementById('provList').innerHTML = byProv.slice(0,10).map(([name,cnt])=>`
+    <div class="prov-row">
+      <span class="prov-name">${name}</span>
+      <div class="prov-bar-bg">
+        <div class="prov-bar-fill" style="width:${Math.round(cnt/maxProv*100)}%"></div>
+      </div>
+      <span class="prov-count">${cnt}</span>
+      <span class="prov-pct">${Math.round(cnt/total*100)}%</span>
+    </div>
+  `).join('');
+
+  // Products table
+  const maxOrd = byProd[0]?.orders || 1;
+  document.getElementById('prodTbody').innerHTML = byProd.map((p,i)=>`
+    <tr>
+      <td style="text-align:center">
+        <span class="rank-num ${i===0?'r1':i===1?'r2':i===2?'r3':'rx'}">${i+1}</span>
+      </td>
+      <td>
+        <div style="font-weight:700">${sn(p.name)}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px">${p.name}</div>
+      </td>
+      <td style="text-align:center">
+        <span style="font-size:18px;font-weight:900;color:${COLORS[i%COLORS.length]}">${p.orders}</span>
+      </td>
+      <td style="text-align:center">
+        <span class="badge badge-green">${p.revenue.toLocaleString('ar-EG')} ج</span>
+      </td>
+      <td style="text-align:center">
+        <span class="badge badge-purple">${p.avg.toLocaleString('ar-EG')} ج</span>
+      </td>
+      <td>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="mini-bar-bg" style="flex:1">
+            <div class="mini-bar-fill" style="width:${Math.round(p.orders/maxOrd*100)}%;background:${COLORS[i%COLORS.length]}"></div>
+          </div>
+          <span style="font-size:12px;color:var(--muted);min-width:32px">${Math.round(p.orders/total*100)}%</span>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+// Auto-refresh every 5 minutes
+loadData();
+setInterval(loadData, 5 * 60 * 1000);
+</script>
+</body>
+</html>
