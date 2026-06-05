@@ -444,7 +444,7 @@ async function loadData() {
     const json = JSON.parse(match[1]);
     const rows = json.table.rows;
 
-    allRows = rows.slice(1).map(r => ({
+    allRows = rows.slice(125).map(r => ({
       productName: r.c[1]?.v || '',
       price: parseFloat(r.c[2]?.v) || 0,
       qty: parseInt(r.c[3]?.v) || 1,
